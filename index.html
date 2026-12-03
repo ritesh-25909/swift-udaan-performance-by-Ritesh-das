@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="css/style.css?v=4">
     <script defer src="./jszip.min.js"></script>
     <script type="module" src="js/app.js"></script>
+    <script type="module" src="js/weight-performance.js"></script>
 </head>
 
 <body>
@@ -32,14 +33,14 @@
         Image generator
     </a>
 
-    <a class="nav" href="#previews">
+    <a class="nav" href="#weight-workspace">
         <svg viewBox="0 0 24 24" fill="none"
              stroke="currentColor" stroke-width="1.7">
             <rect x="3" y="4" width="18" height="16" rx="3"/>
             <circle cx="9" cy="9" r="2"/>
             <path d="m4 17 5-5 4 4 3-3 5 5"/>
         </svg>
-        Report previews
+        Weight Performance
     </a>
 </aside>
 
@@ -204,6 +205,175 @@
         </div>
 
         <div id="gallery" class="gallery"></div>
+
+    </section>
+
+    <footer>
+        Swift Cargo · Swift Udaan Performance Studio
+    </footer>
+
+</main>
+<main id="weight-workspace" hidden>
+
+    <div class="top">
+        <span>Operations / AIR MIS</span>
+        <span class="local">● &nbsp; Local processing</span>
+    </div>
+
+    <header>
+        <div>
+            <small>SWIFT UDAAN</small>
+            <h1>Weight Performance</h1>
+            <p>Revenue and weight reporting · kilograms</p>
+        </div>
+    </header>
+
+    <div class="sectiontitle">
+        <h2>Report workspace</h2>
+        <span>23 reports per workbook</span>
+    </div>
+
+    <div class="workspace">
+
+        <section class="panel source-card">
+
+            <div class="step">01 &nbsp; SOURCE WORKBOOK</div>
+            <h2>Upload Excel</h2>
+
+            <label class="upload" for="weight-file">
+
+                <span class="uploadicon">
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/>
+                    </svg>
+                </span>
+
+                <b id="weight-filename">Choose AIR MIS workbook</b>
+                <small>.xlsx or .xlsm</small>
+                <span class="browse-chip">Browse files</span>
+
+            </label>
+
+            <input id="weight-file" type="file" accept=".xlsx,.xlsm">
+
+        </section>
+
+        <section class="panel output-card">
+
+            <div class="step">02 &nbsp; REPORT CONFIGURATION</div>
+            <h2>Output selection</h2>
+
+            <div class="metric-grid">
+
+                <div class="metric">
+
+                    <svg width="25" height="25"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.6"
+                         viewBox="0 0 24 24">
+                        <rect x="3" y="8" width="7" height="13" rx="1"/>
+                        <rect x="14" y="3" width="7" height="18" rx="1"/>
+                        <path d="M6 12h1m-1 4h1m10-9h1m-1 4h1m-1 4h1"/>
+                    </svg>
+
+                    <strong>18</strong>
+                    <span>Branches</span>
+
+                </div>
+
+                <div class="metric">
+
+                    <svg width="25" height="25"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.6"
+                         viewBox="0 0 24 24">
+                        <rect x="9" y="3" width="6" height="5" rx="1"/>
+                        <rect x="3" y="16" width="6" height="5" rx="1"/>
+                        <rect x="15" y="16" width="6" height="5" rx="1"/>
+                        <path d="M12 8v4M6 16v-4h12v4"/>
+                    </svg>
+
+                    <strong>4</strong>
+                    <span>Regions</span>
+
+                </div>
+
+                <div class="metric national">
+
+                    <svg width="25" height="25"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.6"
+                         viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9"/>
+                        <ellipse cx="12" cy="12" rx="4" ry="9"/>
+                        <path d="M3 12h18"/>
+                    </svg>
+
+                    <strong>1</strong>
+                    <span>INDIA</span>
+
+                </div>
+
+            </div>
+
+            <div class="export-note">
+                <span>Export format</span>
+                <b>High-resolution PNG</b>
+            </div>
+
+        </section>
+
+    </div>
+
+    <section class="actionbar">
+
+        <div class="actions">
+            <button id="weight-generate" disabled>Generate images</button>
+            <button id="weight-zip" class="secondary" disabled>Download all ZIP</button>
+        </div>
+
+        <p id="weight-status" role="status" aria-live="polite">
+            Select your AIR MIS workbook.
+        </p>
+
+        <progress id="weight-progress" max="23" value="0"></progress>
+
+    </section>
+
+    <section class="stats" id="weight-stats"></section>
+
+    <section id="weight-previews" class="preview">
+
+        <div class="toolbar">
+
+            <div>
+                <div class="step">03 &nbsp; OUTPUT</div>
+                <h2>Report previews</h2>
+            </div>
+
+            <select id="weight-filter" aria-label="Filter reports">
+                <option value="all">All reports</option>
+                <option value="branch">Branches</option>
+                <option value="region">Regions</option>
+                <option value="india">India</option>
+            </select>
+
+        </div>
+
+        <div id="weight-empty">
+            <b>Your reports will appear here</b>
+            <span>Upload a workbook and generate images.</span>
+        </div>
+
+        <div id="weight-gallery" class="gallery"></div>
 
     </section>
 
