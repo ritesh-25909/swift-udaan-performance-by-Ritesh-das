@@ -91,7 +91,7 @@ const COLORS = Object.freeze({
 
     lightGreen: '#92D050',
 
-    darkGreenText: '#006100'
+    darkGreenText: '#000000'
 
 });
 
