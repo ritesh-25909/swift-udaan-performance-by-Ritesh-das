@@ -41,9 +41,13 @@ const pct = v => new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 0
 }).format(v);
 
-const weightFmt = v => new Intl.NumberFormat('en-IN', {
-    maximumFractionDigits: 3
-}).format(v);
+/* OPTIONAL WEIGHT FORMATTING */
+
+const weightFmt = v => v == null
+    ? '-'
+    : new Intl.NumberFormat('en-IN', {
+        maximumFractionDigits: 3
+    }).format(v);
 
 let outputs = [];
 let data;
@@ -276,6 +280,8 @@ async function readWorkbook(file) {
 
             const map = new Map();
 
+            /* STANDARD NUMBER READER */
+
             const num = (v, percent = false) => {
 
                 if (
@@ -309,6 +315,29 @@ async function readWorkbook(file) {
                 }
 
                 return n;
+
+            };
+
+            /* OPTIONAL WEIGHT READER */
+
+            const readWeight = v => {
+
+                if (v == null) {
+                    return null;
+                }
+
+                const s = String(v).trim();
+
+                if (
+                    s === '' ||
+                    s === '-' ||
+                    s === '–' ||
+                    s === '—'
+                ) {
+                    return null;
+                }
+
+                return num(v);
 
             };
 
@@ -357,16 +386,11 @@ async function readWorkbook(file) {
 
                         const weightValue = r[ix[5]];
 
-                        if (
-                            weightValue == null ||
-                            weightValue === ''
-                        ) {
-
-                            throw Error(
-                                'Missing weight for ' + n
-                            );
-
-                        }
+                        /*
+                         * WEIGHT IS OPTIONAL.
+                         * Missing weight does not stop
+                         * report generation.
+                         */
 
                         return [
 
@@ -385,7 +409,7 @@ async function readWorkbook(file) {
 
                                 ach: num(r[ix[4]], true),
 
-                                weight: num(weightValue)
+                                weight: readWeight(weightValue)
                             }
 
                         ];
