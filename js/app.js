@@ -5,12 +5,16 @@ const JSZip = window.JSZip;
 
 const $ = id => document.getElementById(id);
 
+/* BRANCHES AND REGIONS */
+
 const groups = [
     'AMD,BRC,DEL,LUD,GDM,JAI,JOD,NORTH',
     'KOL I,VTZ,KOL II,EAST',
     'MUM,PNQ,HYD,WEST',
     'BLR,MAA,CJB,TUT,COK,SOUTH'
 ].map(s => s.split(','));
+
+/* ALL ROWS REQUIRED FOR INDIA REPORT */
 
 const names = [...groups.flat(), 'INDIA'];
 
@@ -21,6 +25,14 @@ const totals = new Set([
     'SOUTH',
     'INDIA'
 ]);
+
+/* ONLY BRANCHES AND INDIA FOR PNG EXPORT */
+
+const exportNames = names.filter(
+    n => !totals.has(n) || n === 'INDIA'
+);
+
+/* NUMBER FORMATTING */
 
 const norm = v => String(v ?? '')
     .toUpperCase()
@@ -53,6 +65,10 @@ const val = (d, n) =>
     tags(d, n)[0]?.textContent ?? '';
 
 async function readWorkbook(file) {
+
+    if (!JSZip) {
+        throw Error('JSZip library could not be loaded.');
+    }
 
     const z = await JSZip.loadAsync(
         await file.arrayBuffer()
@@ -121,12 +137,16 @@ async function readWorkbook(file) {
 
                 let col = 0;
 
-                for (
-                    const ch of c.getAttribute('r')
-                        .match(/^[A-Z]+/)[0]
-                ) {
+                const match = c.getAttribute('r')
+                    ?.match(/^[A-Z]+/);
+
+                if (!match) continue;
+
+                for (const ch of match[0]) {
+
                     col = col * 26 +
                         ch.charCodeAt(0) - 64;
+
                 }
 
                 let v = val(c, 'v');
@@ -168,6 +188,8 @@ async function readWorkbook(file) {
             ] = a;
 
         }
+
+        /* FIND REQUIRED HEADERS */
 
         for (
             let h = 0;
@@ -267,6 +289,11 @@ async function readWorkbook(file) {
 
             }
 
+            /*
+             * Regional rows remain mandatory because
+             * they are included in the INDIA report.
+             */
+
             const missing = names.filter(
                 n => !map.has(norm(n))
             );
@@ -337,12 +364,6 @@ const load = src => new Promise((res, rej) => {
 
 });
 
-const assets = Promise.all(
-    ['branch', 'header', 'footer'].map(
-        n => load('assets/' + n + '.png')
-    )
-);
-
 const navy = '#181d3d';
 
 /* HIGH-RESOLUTION CANVAS */
@@ -376,6 +397,8 @@ function text(
     align = 'center',
     color = '#fff'
 ) {
+
+    t = String(t ?? '');
 
     x.fillStyle = color;
 
@@ -550,7 +573,7 @@ function branch(d, period, img) {
 
 }
 
-/* ORIGINAL REGIONAL AND INDIA REPORTS */
+/* ORIGINAL INDIA REPORT */
 
 function report(list, period, header, footer) {
 
@@ -626,6 +649,13 @@ function report(list, period, header, footer) {
 
         const total = totals.has(d.name);
 
+        /*
+         * Original colours retained:
+         * INDIA  = Blue
+         * REGION = Yellow
+         * BRANCH = White
+         */
+
         const bg = d.name === 'INDIA'
             ? '#b1c4e2'
             : total
@@ -700,14 +730,16 @@ function download(b, n) {
 
     const a = document.createElement('a');
 
-    a.href = URL.createObjectURL(b);
+    const url = URL.createObjectURL(b);
+
+    a.href = url;
 
     a.download = n;
 
     a.click();
 
     setTimeout(
-        () => URL.revokeObjectURL(a.href),
+        () => URL.revokeObjectURL(url),
         30000
     );
 
@@ -805,9 +837,11 @@ $('file').onchange = () => {
 
 $('filter').onchange = render;
 
-/* GENERATE ALL ORIGINAL REPORTS */
+/* GENERATE ONLY BRANCHES AND INDIA */
 
 $('generate').onclick = async () => {
+
+    if (!$('file').files.length) return;
 
     clear();
 
@@ -815,15 +849,36 @@ $('generate').onclick = async () => {
 
     $('file').disabled = true;
 
+    $('progress').max = exportNames.length;
+
     try {
+
+        $('status').textContent =
+            'Reading Excel workbook...';
 
         data = await readWorkbook(
             $('file').files[0]
         );
 
-        const [bg, head, foot] = await assets;
+        const [bg, head, foot] = await Promise.all(
 
-        for (const n of names) {
+            ['branch', 'header', 'footer'].map(
+
+                n => load('assets/' + n + '.png')
+
+            )
+
+        );
+
+        /*
+         * IMPORTANT:
+         * Loop through exportNames, not names.
+         *
+         * This excludes separate NORTH, EAST,
+         * WEST and SOUTH images.
+         */
+
+        for (const n of exportNames) {
 
             $('status').textContent =
                 'Generating ' + n + '…';
@@ -834,33 +889,38 @@ $('generate').onclick = async () => {
 
             const type = n === 'INDIA'
                 ? 'india'
-                : totals.has(n)
-                    ? 'region'
-                    : 'branch';
+                : 'branch';
 
-            const c = type === 'branch'
+            let c;
 
-                ? branch(
+            if (type === 'branch') {
+
+                c = branch(
                     data.rows[n],
                     data.period,
                     bg
-                )
+                );
 
-                : report(
+            } else {
 
-                    (
-                        type === 'india'
-                            ? names
-                            : groups.find(
-                                g => g.includes(n)
-                            )
-                    ).map(k => data.rows[k]),
+                /*
+                 * INDIA contains every branch
+                 * and all four regional summaries.
+                 */
+
+                c = report(
+
+                    names.map(k => data.rows[k]),
 
                     data.period,
+
                     head,
+
                     foot
 
                 );
+
+            }
 
             const b = await blob(c);
 
@@ -883,6 +943,8 @@ $('generate').onclick = async () => {
         }
 
         render();
+
+        /* DYNAMIC SUMMARY CARDS */
 
         const stats = [
 
@@ -922,7 +984,10 @@ $('generate').onclick = async () => {
         }
 
         $('status').textContent =
-            data.period + ' · 23 images ready';
+            data.period +
+            ' · ' +
+            outputs.length +
+            ' images ready';
 
         $('zip').disabled = false;
 
@@ -932,9 +997,12 @@ $('generate').onclick = async () => {
 
         $('status').textContent = e.message;
 
+        console.error(e);
+
     } finally {
 
-        $('generate').disabled = false;
+        $('generate').disabled =
+            !$('file').files.length;
 
         $('file').disabled = false;
 
@@ -942,7 +1010,7 @@ $('generate').onclick = async () => {
 
 };
 
-/* DOWNLOAD ALL ORIGINAL IMAGES */
+/* DOWNLOAD ALL 19 IMAGES */
 
 $('zip').onclick = async () => {
 
