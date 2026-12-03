@@ -5,7 +5,9 @@ const JSZip = window.JSZip;
 
 const $ = id => document.getElementById('weight-' + id);
 
-/* BRANCHES AND REGIONS */
+/* =========================================
+   BRANCHES AND REGIONS
+========================================= */
 
 const groups = [
     'AMD,BRC,DEL,LUD,GDM,JAI,JOD,NORTH',
@@ -13,6 +15,8 @@ const groups = [
     'MUM,PNQ,HYD,WEST',
     'BLR,MAA,CJB,TUT,COK,SOUTH'
 ].map(s => s.split(','));
+
+/* All rows retained for INDIA report */
 
 const names = [...groups.flat(), 'INDIA'];
 
@@ -24,7 +28,15 @@ const totals = new Set([
     'INDIA'
 ]);
 
-/* NUMBER FORMATTING */
+/* Only individual branches and INDIA exported */
+
+const exportNames = names.filter(
+    n => !totals.has(n) || n === 'INDIA'
+);
+
+/* =========================================
+   NUMBER FORMATTING
+========================================= */
 
 const norm = v => String(v ?? '')
     .toUpperCase()
@@ -41,7 +53,7 @@ const pct = v => new Intl.NumberFormat('en-IN', {
     maximumFractionDigits: 0
 }).format(v);
 
-/* OPTIONAL WEIGHT FORMATTING */
+/* Missing weight is optional */
 
 const weightFmt = v => v == null
     ? '-'
@@ -52,7 +64,9 @@ const weightFmt = v => v == null
 let outputs = [];
 let data;
 
-/* EXCEL WORKBOOK READER */
+/* =========================================
+   EXCEL WORKBOOK READER
+========================================= */
 
 const xml = s => new DOMParser()
     .parseFromString(s, 'application/xml');
@@ -79,7 +93,9 @@ async function readWorkbook(file) {
         const entry = z.file(p);
 
         if (!entry) {
-            throw Error('Missing workbook component: ' + p);
+            throw Error(
+                'Missing workbook component: ' + p
+            );
         }
 
         return xml(await entry.async('string'));
@@ -87,6 +103,7 @@ async function readWorkbook(file) {
     };
 
     const shared = z.file('xl/sharedStrings.xml')
+
         ? tags(
             await get('xl/sharedStrings.xml'),
             'si'
@@ -95,6 +112,7 @@ async function readWorkbook(file) {
                 .map(t => t.textContent)
                 .join('')
         )
+
         : [];
 
     const wb = await get('xl/workbook.xml');
@@ -110,7 +128,7 @@ async function readWorkbook(file) {
         ])
     );
 
-    /* DYNAMIC COLUMN IDENTIFICATION */
+    /* Dynamic Excel column identification */
 
     const aliases = [
 
@@ -232,7 +250,7 @@ async function readWorkbook(file) {
 
         }
 
-        /* FIND HEADER ROW */
+        /* Find required header row */
 
         for (
             let h = 0;
@@ -280,7 +298,7 @@ async function readWorkbook(file) {
 
             const map = new Map();
 
-            /* STANDARD NUMBER READER */
+            /* Standard number reader */
 
             const num = (v, percent = false) => {
 
@@ -291,7 +309,11 @@ async function readWorkbook(file) {
                 ) {
 
                     if (percent) {
-                        throw Error('Missing achievement.');
+
+                        throw Error(
+                            'Missing achievement.'
+                        );
+
                     }
 
                     return 0;
@@ -303,7 +325,9 @@ async function readWorkbook(file) {
                     .replace(/,/g, '');
 
                 const n = s.endsWith('%')
+
                     ? Number(s.slice(0, -1)) / 100
+
                     : Number(s);
 
                 if (!Number.isFinite(n)) {
@@ -318,7 +342,7 @@ async function readWorkbook(file) {
 
             };
 
-            /* OPTIONAL WEIGHT READER */
+            /* Optional weight reader */
 
             const readWeight = v => {
 
@@ -334,12 +358,16 @@ async function readWorkbook(file) {
                     s === '–' ||
                     s === '—'
                 ) {
+
                     return null;
+
                 }
 
                 return num(v);
 
             };
+
+            /* Read all branch and regional rows */
 
             for (const r of rows.slice(h + 1)) {
 
@@ -360,6 +388,11 @@ async function readWorkbook(file) {
                 map.set(k, r);
 
             }
+
+            /*
+             * Regional rows are still required
+             * because INDIA includes their summaries.
+             */
 
             const missing = names.filter(
                 n => !map.has(norm(n))
@@ -384,19 +417,12 @@ async function readWorkbook(file) {
 
                         const r = map.get(norm(n));
 
-                        const weightValue = r[ix[5]];
-
-                        /*
-                         * WEIGHT IS OPTIONAL.
-                         * Missing weight does not stop
-                         * report generation.
-                         */
-
                         return [
 
                             n,
 
                             {
+
                                 name: n,
 
                                 category: String(
@@ -409,7 +435,10 @@ async function readWorkbook(file) {
 
                                 ach: num(r[ix[4]], true),
 
-                                weight: readWeight(weightValue)
+                                weight: readWeight(
+                                    r[ix[5]]
+                                )
+
                             }
 
                         ];
@@ -431,7 +460,9 @@ async function readWorkbook(file) {
 
 }
 
-/* ORIGINAL IMAGE ASSETS */
+/* =========================================
+   ORIGINAL IMAGE ASSETS
+========================================= */
 
 const load = src => new Promise((res, rej) => {
 
@@ -439,18 +470,31 @@ const load = src => new Promise((res, rej) => {
 
     i.onload = () => res(i);
 
-    i.onerror = () =>
-        rej(Error('Missing asset: ' + src));
+    i.onerror = () => rej(
+        Error('Missing asset: ' + src)
+    );
 
     i.src = src;
 
 });
 
+/* =========================================
+   REPORT COLOURS
+========================================= */
+
 const navy = '#181d3d';
 
-const green = '#167344';
+const lightGreen = '#C6EFCE';
 
-/* HIGH RESOLUTION CANVAS */
+const darkGreen = '#006100';
+
+const regionYellow = '#FFE699';
+
+const indiaBlue = '#B1C4E2';
+
+/* =========================================
+   HIGH RESOLUTION CANVAS
+========================================= */
 
 function canvas(w, h) {
 
@@ -468,7 +512,9 @@ function canvas(w, h) {
 
 }
 
-/* TEXT RENDERER */
+/* =========================================
+   TEXT RENDERER
+========================================= */
 
 function text(
     x,
@@ -513,9 +559,13 @@ function text(
         t,
 
         align === 'left'
+
             ? l + 10
+
             : align === 'right'
+
                 ? l + w - 10
+
                 : l + w / 2,
 
         y + h / 2
@@ -524,7 +574,9 @@ function text(
 
 }
 
-/* TABLE CELL RENDERER */
+/* =========================================
+   TABLE CELL RENDERER
+========================================= */
 
 function cell(
     x,
@@ -550,34 +602,58 @@ function cell(
     x.lineWidth = 1.4;
 
     x.strokeRect(
+
         l + .7,
+
         y + .7,
+
         w - 1.4,
+
         h - 1.4
+
     );
 
     text(
+
         x,
+
         t,
+
         l,
+
         y,
+
         w,
+
         h,
+
         size,
+
         bold,
+
         align,
+
         fg
+
     );
 
 }
 
-/* INDIVIDUAL BRANCH IMAGE */
+/* =========================================
+   INDIVIDUAL BRANCH IMAGE
+========================================= */
 
 function branch(d, period, img) {
 
     const [c, x] = canvas(1536, 1600);
 
-    x.drawImage(img, 0, 0, 1536, 1600);
+    x.drawImage(
+        img,
+        0,
+        0,
+        1536,
+        1600
+    );
 
     x.save();
 
@@ -588,48 +664,81 @@ function branch(d, period, img) {
     x.shadowOffsetY = 4;
 
     text(
+
         x,
+
         d.name + ' - Performance',
+
         680,
+
         545,
+
         835,
+
         92,
+
         74,
+
         true,
+
         'right'
+
     );
 
     x.restore();
 
     cell(
+
         x,
+
         period,
+
         595,
+
         648,
+
         913,
+
         120,
+
         navy,
+
         '#fff',
+
         60,
+
         true
+
     );
 
-    /* WEIGHT IMMEDIATELY AFTER REVENUE */
+    /* Weight immediately after revenue */
 
     const labels = [
+
         'Branch',
+
         'Target in INR',
+
         'Rev.',
+
         'Wgt./Kgs.',
+
         '% Achievement'
+
     ];
 
     const values = [
+
         d.name,
+
         money(d.target),
+
         money(d.revenue),
+
         weightFmt(d.weight),
+
         pct(d.ach)
+
     ];
 
     for (let i = 0; i < labels.length; i++) {
@@ -637,31 +746,55 @@ function branch(d, period, img) {
         const y = 770 + i * 92;
 
         cell(
+
             x,
+
             labels[i],
+
             595,
+
             y,
+
             444,
+
             92,
+
             navy,
+
             '#fff',
+
             54,
+
             true,
+
             'left'
+
         );
 
         cell(
+
             x,
+
             values[i],
+
             1039,
+
             y,
+
             469,
+
             92,
+
             navy,
+
             '#fff',
+
             54,
+
             false,
+
             'right'
+
         );
 
     }
@@ -670,14 +803,15 @@ function branch(d, period, img) {
 
 }
 
-/* REGIONAL AND NATIONAL REPORTS */
+/* =========================================
+   FINAL INDIA REPORT
+========================================= */
 
 function report(
     list,
     period,
     header,
-    footer,
-    isIndia = false
+    footer
 ) {
 
     const w = 1024;
@@ -692,39 +826,70 @@ function report(
 
     const [c, x] = canvas(w, h);
 
-    x.drawImage(header, 0, 0, w, 294);
-
-    cell(
-        x,
-        period,
+    x.drawImage(
+        header,
         0,
-        294,
+        0,
         w,
-        42,
-        navy,
-        '#fff',
-        26,
-        true
+        294
     );
 
-    /* SIX COLUMNS — TOTAL WIDTH 1024 */
+    cell(
+
+        x,
+
+        period,
+
+        0,
+
+        294,
+
+        w,
+
+        42,
+
+        navy,
+
+        '#fff',
+
+        26,
+
+        true
+
+    );
+
+    /* Six columns — total width 1024 */
 
     const widths = [
+
         110,
+
         105,
+
         245,
+
         185,
+
         180,
+
         199
+
     ];
 
     const heads = [
+
         'Branch',
+
         'Category',
+
         'Last 3 months Avg',
+
         'Rev.',
+
         'Wgt./Kgs.',
+
         '% Ach'
+
     ];
 
     let l = 0;
@@ -732,16 +897,27 @@ function report(
     heads.forEach((v, i) => {
 
         cell(
+
             x,
+
             v,
+
             l,
+
             336,
+
             widths[i],
+
             42,
+
             navy,
+
             '#fff',
+
             25,
+
             true
+
         );
 
         l += widths[i];
@@ -757,62 +933,87 @@ function report(
         const total = totals.has(d.name);
 
         /*
-         * GREEN HIGHLIGHTING RULE
+         * FINAL HIGHLIGHTING RULE
          *
-         * ONLY FINAL INDIA IMAGE
-         * 100% OR ABOVE
-         * ENTIRE ROW AND ALL SIX CELLS
+         * Only individual branches
+         * achieving 100% or above.
+         *
+         * NORTH, EAST, WEST, SOUTH
+         * and INDIA are excluded.
          */
 
         const highlightGreen =
-            isIndia && d.ach >= 1;
 
-        const bg = highlightGreen
+            !total && d.ach >= 1;
 
-            ? green
+        let bg = '#FFFFFF';
 
-            : d.name === 'INDIA'
+        let fg = navy;
 
-                ? '#b1c4e2'
+        if (d.name === 'INDIA') {
 
-                : total
+            bg = indiaBlue;
 
-                    ? '#ffe699'
+        } else if (total) {
 
-                    : '#fff';
+            bg = regionYellow;
 
-        const fg = highlightGreen
-            ? '#fff'
-            : navy;
+        } else if (highlightGreen) {
+
+            bg = lightGreen;
+
+            fg = darkGreen;
+
+        }
 
         const values = [
+
             d.name,
+
             d.category,
+
             money(d.target),
+
             money(d.revenue),
+
             weightFmt(d.weight),
+
             pct(d.ach)
+
         ];
 
         values.forEach((v, i) => {
 
             cell(
+
                 x,
+
                 v,
+
                 l,
+
                 y,
+
                 widths[i],
+
                 45,
+
                 bg,
+
                 fg,
+
                 25,
+
                 total || highlightGreen,
 
                 i >= 2 && i <= 4
+
                     ? 'right'
+
                     : 'center',
 
                 navy
+
             );
 
             l += widths[i];
@@ -825,28 +1026,43 @@ function report(
 
     x.fillStyle = navy;
 
-    x.fillRect(0, y, w, 45);
+    x.fillRect(
+        0,
+        y,
+        w,
+        45
+    );
 
     x.drawImage(
+
         footer,
+
         0,
+
         y + 45,
+
         w,
+
         135
+
     );
 
     return c;
 
 }
 
-/* PNG EXPORT */
+/* =========================================
+   PNG EXPORT
+========================================= */
 
 const blob = c => new Promise((res, rej) => {
 
     c.toBlob(
 
         b => b
+
             ? res(b)
+
             : rej(Error('PNG export failed')),
 
         'image/png'
@@ -868,18 +1084,25 @@ function download(b, n) {
     a.click();
 
     setTimeout(
+
         () => URL.revokeObjectURL(url),
+
         30000
+
     );
 
 }
 
-/* CLEAR PREVIOUS WEIGHT REPORTS */
+/* =========================================
+   CLEAR PREVIOUS WEIGHT REPORTS
+========================================= */
 
 function clear() {
 
     outputs.forEach(o =>
+
         URL.revokeObjectURL(o.url)
+
     );
 
     outputs = [];
@@ -896,7 +1119,9 @@ function clear() {
 
 }
 
-/* WEIGHT REPORT PREVIEW GALLERY */
+/* =========================================
+   WEIGHT REPORT PREVIEW GALLERY
+========================================= */
 
 function render() {
 
@@ -937,8 +1162,11 @@ function render() {
         b.textContent = 'Download PNG';
 
         b.onclick = () => download(
+
             o.blob,
+
             o.name + '_Weight.png'
+
         );
 
         a.append(i, h, b);
@@ -949,50 +1177,72 @@ function render() {
 
 }
 
-/* INITIALIZE INDEPENDENT WORKSPACE */
+/* =========================================
+   INITIALIZE INDEPENDENT WORKSPACE
+========================================= */
 
 function initialize() {
 
     const required = [
+
         'file',
+
         'filename',
+
         'generate',
+
         'zip',
+
         'status',
+
         'progress',
+
         'stats',
+
         'filter',
+
         'empty',
+
         'gallery'
+
     ];
 
-    const missing = required.filter(id => !$(id));
+    const missing = required.filter(
+        id => !$(id)
+    );
 
     if (missing.length) {
 
         console.error(
+
             'Weight Performance elements missing:',
+
             missing
+
         );
 
         return;
 
     }
 
-    /* EXCEL FILE SELECTION */
+    /* Excel file selection */
 
     $('file').onchange = () => {
 
         clear();
 
         $('generate').disabled =
+
             !$('file').files.length;
 
         $('filename').textContent =
+
             $('file').files[0]?.name ||
+
             'Choose AIR MIS workbook';
 
         $('status').textContent =
+
             $('file').files.length
 
                 ? 'Ready to generate weight reports.'
@@ -1003,7 +1253,9 @@ function initialize() {
 
     $('filter').onchange = render;
 
-    /* GENERATE WEIGHT REPORTS */
+    /* =====================================
+       GENERATE ONLY 19 WEIGHT REPORTS
+    ===================================== */
 
     $('generate').onclick = async () => {
 
@@ -1015,13 +1267,18 @@ function initialize() {
 
         $('file').disabled = true;
 
+        $('progress').max = exportNames.length;
+
         try {
 
             $('status').textContent =
+
                 'Reading Excel workbook...';
 
             data = await readWorkbook(
+
                 $('file').files[0]
+
             );
 
             const [bg, head, foot] = await Promise.all(
@@ -1034,57 +1291,60 @@ function initialize() {
 
             );
 
-            $('progress').max = names.length;
+            /*
+             * Generate individual branches
+             * and INDIA only.
+             */
 
-            for (const n of names) {
+            for (const n of exportNames) {
 
                 $('status').textContent =
+
                     'Generating ' + n + '...';
 
                 await new Promise(
+
                     r => setTimeout(r, 0)
+
                 );
 
                 const type = n === 'INDIA'
 
                     ? 'india'
 
-                    : totals.has(n)
-
-                        ? 'region'
-
-                        : 'branch';
+                    : 'branch';
 
                 let c;
 
                 if (type === 'branch') {
 
                     c = branch(
+
                         data.rows[n],
+
                         data.period,
+
                         bg
+
                     );
 
                 } else {
 
-                    const list = (
-
-                        type === 'india'
-
-                            ? names
-
-                            : groups.find(
-                                g => g.includes(n)
-                            )
-
-                    ).map(k => data.rows[k]);
+                    /*
+                     * INDIA includes all branches
+                     * and regional summary rows.
+                     */
 
                     c = report(
-                        list,
+
+                        names.map(k => data.rows[k]),
+
                         data.period,
+
                         head,
-                        foot,
-                        type === 'india'
+
+                        foot
+
                     );
 
                 }
@@ -1111,33 +1371,48 @@ function initialize() {
 
             render();
 
-            /* DYNAMIC SUMMARY CARDS */
+            /* Dynamic summary cards */
 
             const stats = [
 
                 [
+
                     'Reports',
+
                     outputs.length
+
                 ],
 
                 [
+
                     'India target',
+
                     money(data.rows.INDIA.target)
+
                 ],
 
                 [
+
                     'India revenue',
+
                     money(data.rows.INDIA.revenue)
+
                 ],
 
                 [
+
                     'India weight (kg)',
+
                     weightFmt(data.rows.INDIA.weight)
+
                 ],
 
                 [
+
                     'Achievement',
+
                     pct(data.rows.INDIA.ach)
+
                 ]
 
             ];
@@ -1159,9 +1434,13 @@ function initialize() {
             }
 
             $('status').textContent =
+
                 data.period +
+
                 ' · ' +
+
                 outputs.length +
+
                 ' weight reports ready';
 
             $('zip').disabled = false;
@@ -1177,6 +1456,7 @@ function initialize() {
         } finally {
 
             $('generate').disabled =
+
                 !$('file').files.length;
 
             $('file').disabled = false;
@@ -1185,7 +1465,9 @@ function initialize() {
 
     };
 
-    /* INDEPENDENT ZIP DOWNLOAD */
+    /* =====================================
+       INDEPENDENT ZIP DOWNLOAD
+    ===================================== */
 
     $('zip').onclick = async () => {
 
@@ -1200,8 +1482,11 @@ function initialize() {
             for (const o of outputs) {
 
                 z.file(
+
                     o.name + '_Weight.png',
+
                     o.blob
+
                 );
 
             }
@@ -1209,7 +1494,9 @@ function initialize() {
             download(
 
                 await z.generateAsync({
+
                     type: 'blob'
+
                 }),
 
                 'SwiftCargo_Weight_Performance.zip'
@@ -1230,14 +1517,20 @@ function initialize() {
 
 }
 
-/* SAFE STARTUP */
+/* =========================================
+   SAFE STARTUP
+========================================= */
 
 if (document.readyState === 'loading') {
 
     document.addEventListener(
+
         'DOMContentLoaded',
+
         initialize,
+
         { once: true }
+
     );
 
 } else {
