@@ -102,9 +102,9 @@ const percentFormatter = new Intl.NumberFormat('en-IN', {
 });
 
 const weightFormatter = new Intl.NumberFormat('en-IN', {
-    maximumFractionDigits: 3
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
 });
-
 function norm(value) {
 
     return String(value ?? '')
