@@ -448,3 +448,20 @@ footer{font-size:13px}
 .workspace{
     align-items:stretch
 }
+
+/* Independent weight workspace */
+#weight-file{width:100%;margin-top:10px;font-size:12px;color:#53677e}
+#weight-status{font-size:13px;overflow-wrap:anywhere}
+#weight-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:190px;gap:10px;color:#53677e}
+#weight-empty[hidden]{display:none}
+#weight-file{
+    position:absolute;
+    width:1px;
+    height:1px;
+    opacity:0;
+    overflow:hidden;
+    margin:0
+}
+#weight-status{font-size:14px;margin:13px 0 10px}
+#weight-empty{font-size:15px;min-height:210px}
+main[hidden]{display:none!important}
