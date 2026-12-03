@@ -80,19 +80,12 @@ const REPORT_COUNT = EXPORT_NAMES.length;
 ========================================================= */
 
 const COLORS = Object.freeze({
-
     navy: '#181D3D',
-
     white: '#FFFFFF',
-
     regionYellow: '#FFE699',
-
     indiaBlue: '#B1C4E2',
-
     lightGreen: '#92D050',
-
     darkGreenText: '#000000'
-
 });
 
 /* =========================================================
