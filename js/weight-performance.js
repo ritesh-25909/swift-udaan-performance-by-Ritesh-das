@@ -1,16 +1,15 @@
-
 'use strict';
 
 /* =========================================================
    SWIFT UDAAN — WEIGHT PERFORMANCE
-   VERSION 2026.12.03.4
+   VERSION 2026.12.03.5
 ========================================================= */
 
 import {
 
     initializeGenerator
 
-} from './app.js?v=2026120304';
+} from './app.js?v=2026120305';
 
 /* =========================================================
    INDEPENDENT WEIGHT WORKSPACE
