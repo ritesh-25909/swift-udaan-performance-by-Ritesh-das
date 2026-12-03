@@ -132,11 +132,14 @@ function pct(value) {
 
 function weightFmt(value) {
 
-    if (value == null) {
+    if (value == null || value === 0) {
         return '-';
     }
 
-    return weightFormatter.format(value);
+    return new Intl.NumberFormat('en-IN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    }).format(value);
 
 }
 
