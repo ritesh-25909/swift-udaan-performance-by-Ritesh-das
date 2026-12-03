@@ -89,7 +89,7 @@ const COLORS = Object.freeze({
 
     indiaBlue: '#B1C4E2',
 
-    lightGreen: '#C6EFCE',
+    lightGreen: '#92D050',
 
     darkGreenText: '#006100'
 
