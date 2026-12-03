@@ -1,14 +1,26 @@
-
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Swift Udaan | Performance Studio</title>
-    <link rel="stylesheet" href="css/style.css?v=4">
+
+    <link rel="stylesheet" href="./css/style.css">
+
+    <style>
+        main[hidden] {
+            display: none !important;
+        }
+
+        aside .nav {
+            cursor: pointer;
+            pointer-events: auto;
+        }
+    </style>
+
     <script defer src="./jszip.min.js"></script>
-    <script type="module" src="js/app.js"></script>
-    <script type="module" src="js/weight-performance.js"></script>
+    <script type="module" src="./js/app.js"></script>
+    <script type="module" src="./js/weight-performance.js"></script>
 </head>
 
 <body>
@@ -43,6 +55,8 @@
         Weight Performance
     </a>
 </aside>
+
+<!-- ORIGINAL IMAGE GENERATOR -->
 
 <main id="workspace">
 
@@ -110,7 +124,7 @@
                          viewBox="0 0 24 24">
                         <rect x="3" y="8" width="7" height="13" rx="1"/>
                         <rect x="14" y="3" width="7" height="18" rx="1"/>
-                        <path d="M6 12h1m-1 4h1m10-9h1m-1 4h1m-1 4h1"/>
+                        <path d="M6 12h1m-1 4h1m10-9h1m-1 4h1"/>
                     </svg>
 
                     <strong>18</strong>
@@ -167,8 +181,13 @@
     <section class="actionbar">
 
         <div class="actions">
-            <button id="generate" disabled>Generate images</button>
-            <button id="zip" class="secondary" disabled>Download all ZIP</button>
+            <button id="generate" disabled>
+                Generate images
+            </button>
+
+            <button id="zip" class="secondary" disabled>
+                Download all ZIP
+            </button>
         </div>
 
         <p id="status" role="status" aria-live="polite">
@@ -213,6 +232,10 @@
     </footer>
 
 </main>
+
+
+<!-- NEW WEIGHT PERFORMANCE GENERATOR -->
+
 <main id="weight-workspace" hidden>
 
     <div class="top">
@@ -279,7 +302,7 @@
                          viewBox="0 0 24 24">
                         <rect x="3" y="8" width="7" height="13" rx="1"/>
                         <rect x="14" y="3" width="7" height="18" rx="1"/>
-                        <path d="M6 12h1m-1 4h1m10-9h1m-1 4h1m-1 4h1"/>
+                        <path d="M6 12h1m-1 4h1m10-9h1m-1 4h1"/>
                     </svg>
 
                     <strong>18</strong>
@@ -336,8 +359,15 @@
     <section class="actionbar">
 
         <div class="actions">
-            <button id="weight-generate" disabled>Generate images</button>
-            <button id="weight-zip" class="secondary" disabled>Download all ZIP</button>
+
+            <button id="weight-generate" disabled>
+                Generate images
+            </button>
+
+            <button id="weight-zip" class="secondary" disabled>
+                Download all ZIP
+            </button>
+
         </div>
 
         <p id="weight-status" role="status" aria-live="polite">
@@ -382,6 +412,76 @@
     </footer>
 
 </main>
+
+
+<!-- INDEPENDENT WORKSPACE NAVIGATION -->
+
+<script>
+(function () {
+    "use strict";
+
+    const originalWorkspace =
+        document.getElementById("workspace");
+
+    const weightWorkspace =
+        document.getElementById("weight-workspace");
+
+    const links = Array.from(
+        document.querySelectorAll("aside .nav")
+    );
+
+    function showWorkspace() {
+
+        const isWeight =
+            window.location.hash === "#weight-workspace";
+
+        originalWorkspace.hidden = isWeight;
+        weightWorkspace.hidden = !isWeight;
+
+        links.forEach(function (link) {
+
+            const active = link.hash === (
+                isWeight
+                    ? "#weight-workspace"
+                    : "#workspace"
+            );
+
+            link.classList.toggle("active", active);
+
+            if (active) {
+                link.setAttribute("aria-current", "page");
+            } else {
+                link.removeAttribute("aria-current");
+            }
+
+        });
+
+    }
+
+    links.forEach(function (link) {
+
+        link.addEventListener("click", function (event) {
+
+            event.preventDefault();
+
+            if (window.location.hash !== link.hash) {
+                window.location.hash = link.hash;
+            }
+
+            showWorkspace();
+
+            window.scrollTo(0, 0);
+
+        });
+
+    });
+
+    window.addEventListener("hashchange", showWorkspace);
+
+    showWorkspace();
+
+})();
+</script>
 
 </body>
 </html>
